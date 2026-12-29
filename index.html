@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Weight &amp; Macro Tracker — Meals, Walks &amp; Weight</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f172a'/%3E%3Cpath d='M16 42 L28 31 L36 37 L48 21' fill='none' stroke='%2310b981' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='48' cy='21' r='4' fill='%2334d399'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Sticky Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <div>
+            <h1 class="brand-title">Macro Tracker</h1>
+            <p class="brand-subtitle" id="brandGoalSubtitle">212 → 190 lbs · Daily Tracker</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div id="streakPill" class="streak-pill" title="Consecutive 4-pillar win days">
+            <span aria-hidden="true">🔥</span>
+            <span id="streakCountText">0d</span>
+          </div>
+          <button id="jumpTodayBtn" class="icon-pill-btn" type="button" aria-label="Jump to today">
+            <span id="dayBadge">Today</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Date Selector Bar -->
+      <nav class="date-bar" aria-label="Select date">
+        <button id="prevDayBtn" class="date-nav-btn" type="button" aria-label="Previous day">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button id="datePickerTrigger" class="date-display-btn" type="button" aria-expanded="false" aria-controls="calendarDrawer">
+          <span id="currentDateLabel" class="date-label">Mon, Dec 28</span>
+          <span id="currentDateMeta" class="date-meta">2026 · Tap for calendar</span>
+        </button>
+        <button id="nextDayBtn" class="date-nav-btn" type="button" aria-label="Next day">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </nav>
+
+      <!-- Collapsible Multi-Month Calendar Picker -->
+      <div id="calendarDrawer" class="calendar-drawer" hidden>
+        <div class="calendar-drawer-inner">
+          <div class="cal-month-nav">
+            <button type="button" id="headerCalPrevMonth" class="cal-month-btn" aria-label="Previous month">‹</button>
+            <strong id="headerCalMonthLabel" class="cal-month-label">December 2026</strong>
+            <button type="button" id="headerCalNextMonth" class="cal-month-btn" aria-label="Next month">›</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="headerCalendarGrid" class="calendar-grid"></div>
+          <div class="calendar-legend">
+            <span><i class="dot dot-meals"></i>Meals</span>
+            <span><i class="dot dot-workout"></i>Workout</span>
+            <span><i class="dot dot-weight"></i>Weight</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="app-main">
+      <!-- VIEW 1: TODAY DASHBOARD -->
+      <section id="view-today" class="tab-view active" aria-labelledby="tab-btn-today">
+        <!-- Compact Macro Progress Card -->
+        <div class="card summary-card compact-summary">
+          <div class="summary-top-row compact">
+            <div class="summary-status-row">
+              <span id="calorieStatusBadge" class="status-pill status-neutral">Ready to log</span>
+              <span id="macroExtrasText" class="macro-cf"></span>
+            </div>
+            <div class="quick-weight-pill compact" id="quickWeightPill" role="button" tabindex="0" title="Log today's weight">
+              <strong id="quickWeightValue">— lbs</strong>
+            </div>
+          </div>
+
+          <!-- Side-by-Side Calories & Protein -->
+          <div class="macro-grid-2">
+            <div class="macro-block compact">
+              <div class="macro-header">
+                <span class="macro-name">Calories</span>
+                <div class="macro-numbers compact">
+                  <strong id="calCurrent">0</strong>
+                  <span class="macro-denom">/ 1,850</span>
+                </div>
+              </div>
+              <div class="progress-track compact" role="progressbar" aria-label="Daily calories" aria-valuemin="0" aria-valuemax="1850" aria-valuenow="0" id="calProgressTrack">
+                <div id="calProgressBar" class="progress-fill progress-cal"></div>
+                <div class="target-tick" style="left: 97.3%" title="1,800 kcal floor"></div>
+              </div>
+              <div class="macro-footer compact">
+                <span id="calRemainingText">1,850 left</span>
+              </div>
+            </div>
+
+            <div class="macro-block compact">
+              <div class="macro-header">
+                <span class="macro-name">Protein</span>
+                <div class="macro-numbers compact">
+                  <strong id="proCurrent">0g</strong>
+                  <span class="macro-denom">/ 170g</span>
+                </div>
+              </div>
+              <div class="progress-track compact" role="progressbar" aria-label="Daily protein" aria-valuemin="0" aria-valuemax="170" aria-valuenow="0" id="proProgressTrack">
+                <div id="proProgressBar" class="progress-fill progress-pro"></div>
+                <div class="target-tick" style="left: 94.1%" title="160g floor"></div>
+              </div>
+              <div class="macro-footer compact">
+                <span id="proRemainingText">170g left</span>
+                <span id="proteinPercentText">0%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slim 4-Pillar Daily Win Strip -->
+          <div class="pillars-bar compact">
+            <div id="dailyPillarsBar" class="pillars-grid"></div>
+            <strong id="pillarsScoreLabel" class="pillars-score-pill">0/4</strong>
+          </div>
+        </div>
+
+        <!-- Top Sub-Tabs for Check-In, Meals & Snacks -->
+        <div id="todaySubTabs" class="today-subtabs" role="tablist" aria-label="Meal and check-in sections">
+          <button type="button" class="subtab-btn active" role="tab" aria-selected="true" data-today-panel="checkin">
+            <span class="subtab-label">Check-In</span>
+            <span id="subBadgeCheckin" class="subtab-meta">0/3</span>
+          </button>
+          <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-today-panel="breakfast">
+            <span class="subtab-label">Breakfast</span>
+            <span id="subBadgeBreakfast" class="subtab-meta">—</span>
+          </button>
+          <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-today-panel="lunch">
+            <span class="subtab-label">Lunch</span>
+            <span id="subBadgeLunch" class="subtab-meta">—</span>
+          </button>
+          <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-today-panel="dinner">
+            <span class="subtab-label">Dinner</span>
+            <span id="subBadgeDinner" class="subtab-meta">—</span>
+          </button>
+          <button type="button" class="subtab-btn" role="tab" aria-selected="false" data-today-panel="snacks">
+            <span class="subtab-label">Snacks</span>
+            <span id="subBadgeSnacks" class="subtab-meta">—</span>
+          </button>
+        </div>
+
+        <!-- SUB-PANEL 1: CHECK-IN (Weigh-In, Walks/Workouts, 1-Tap Presets, Context) -->
+        <div id="panel-checkin" class="today-panel active" role="tabpanel">
+          <!-- Quick Weigh-In Card -->
+          <div class="card inline-weight-card">
+            <div class="section-head compact">
+              <div>
+                <h2>Morning Weigh-In</h2>
+                <p class="section-sub" id="todayWeightTargetHint">2 lb/wk pace: 212.0 lbs</p>
+              </div>
+              <span id="todayWeightDeltaBadge" class="delta-badge neutral">—</span>
+            </div>
+            <div class="weight-input-row">
+              <button type="button" id="weightNudgeDown" class="nudge-btn" aria-label="Decrease weight by 0.2 lbs">−0.2</button>
+              <div class="weight-field-wrap">
+                <input id="todayWeightInput" type="number" inputmode="decimal" step="0.1" min="150" max="300" placeholder="212.0" aria-label="Weight in pounds" />
+                <span class="unit-suffix">lbs</span>
+              </div>
+              <button type="button" id="weightNudgeUp" class="nudge-btn" aria-label="Increase weight by 0.2 lbs">+0.2</button>
+              <button type="button" id="saveWeightBtn" class="primary-sm-btn">Save</button>
+            </div>
+          </div>
+
+          <!-- Activity Card -->
+          <div class="card">
+            <div class="section-head compact">
+              <div>
+                <h2>Walks &amp; Workout</h2>
+                <p class="section-sub">Min 3 km walk/day + 30-min workout 5 of 7 days</p>
+              </div>
+            </div>
+            <div class="activity-strip compact-top">
+              <button type="button" id="toggleMorningWalkBtn" class="activity-chip">
+                <span class="chip-check" aria-hidden="true"></span>
+                <div class="chip-copy">
+                  <strong>1.5 km Warm-Up</strong>
+                  <span>Morning walk</span>
+                </div>
+              </button>
+              <button type="button" id="toggleWalk3kmBtn" class="activity-chip">
+                <span class="chip-check" aria-hidden="true"></span>
+                <div class="chip-copy">
+                  <strong>3 km Walk</strong>
+                  <span id="walkKmLabel">0.0 km logged</span>
+                </div>
+              </button>
+              <button type="button" id="toggleWorkoutBtn" class="activity-chip">
+                <span class="chip-check" aria-hidden="true"></span>
+                <div class="chip-copy">
+                  <strong>30-Min Workout</strong>
+                  <span id="weeklyWorkoutLabel">0/5 this week</span>
+                </div>
+              </button>
+            </div>
+
+            <div class="walk-stepper-row">
+              <span class="walk-stepper-label">Total Walk Distance</span>
+              <div class="stepper-controls">
+                <button type="button" id="walkMinusBtn" class="step-btn" aria-label="Decrease walk distance by 0.5 km">−0.5</button>
+                <span id="walkKmDisplay" class="step-value">0.0 km</span>
+                <button type="button" id="walkPlusBtn" class="step-btn" aria-label="Increase walk distance by 0.5 km">+0.5</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Start Day Presets -->
+          <div class="card presets-card">
+            <div class="presets-head">
+              <span class="eyebrow">1-Tap Baseline Pre-Fill</span>
+              <span class="presets-hint">Logs breakfast, shakes, lunch &amp; drinks</span>
+            </div>
+            <div class="presets-row">
+              <button type="button" id="presetWorkoutDayBtn" class="preset-btn workout">
+                <strong>⚡ Workout Day</strong>
+                <span>Vector + Anchors (1,243 kcal)</span>
+              </button>
+              <button type="button" id="presetRestDayBtn" class="preset-btn rest">
+                <strong>☀ Rest Day</strong>
+                <span>Eggs &amp; Toast + Anchors (1,073 kcal)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Daily Context Tags & Quick Note -->
+          <div class="card context-card">
+            <div class="section-head compact">
+              <div>
+                <h2>Day Context &amp; Notes</h2>
+                <p class="section-sub">Tags appear on your weight chart to explain scale swings</p>
+              </div>
+            </div>
+            <div id="contextTagsList" class="context-tags-grid"></div>
+            <input id="dayNotesInput" class="day-note-input" type="text" maxlength="140" placeholder="Optional 1-line note (e.g., salty takeout, felt strong)" aria-label="Daily note" />
+          </div>
+
+          <!-- Quick Day Actions -->
+          <div class="day-footer-actions">
+            <button type="button" id="copyPrevDayBtn" class="ghost-btn">Copy Previous Day</button>
+            <button type="button" id="clearDayBtn" class="ghost-btn danger-text">Clear This Day</button>
+          </div>
+        </div>
+
+        <!-- SUB-PANEL 2: BREAKFAST & POST-WORKOUT -->
+        <div id="panel-breakfast" class="today-panel" role="tabpanel">
+        <!-- 1. Breakfast -->
+        <div class="card meal-card">
+          <div class="section-head">
+            <div>
+              <h2>1. Breakfast</h2>
+              <p class="section-sub">Choose 1 · Tap again to clear</p>
+            </div>
+            <span id="breakfastTotalBadge" class="meal-badge">0 kcal</span>
+          </div>
+          <div id="breakfastList" class="option-stack"></div>
+
+          <!-- Add Different Breakfast (Collapsible) -->
+          <details class="custom-extra-details" id="customBreakfastDetails">
+            <summary class="custom-extra-summary">+ Add a different breakfast</summary>
+            <form id="customBreakfastForm" class="custom-item-form">
+              <input id="customBreakfastNameInput" type="text" placeholder="Breakfast (e.g., Oatmeal &amp; berries)" required maxlength="120" />
+
+              <div class="gemini-lookup-actions">
+                <button type="button" id="breakfastGeminiApiBtn" class="gemini-btn primary">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                  <span id="breakfastGeminiBtnLabel">Auto-Fill w/ Gemini</span>
+                </button>
+                <button type="button" id="breakfastGeminiWebBtn" class="gemini-btn secondary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  <span>Ask Gemini Web</span>
+                </button>
+              </div>
+
+              <div id="breakfastGeminiResultBox" class="gemini-result-box" hidden></div>
+
+              <div id="breakfastGeminiPasteBox" class="gemini-paste-box" hidden>
+                <div class="gemini-paste-head">
+                  <span>Paste Gemini Web reply to auto-fill:</span>
+                  <button type="button" id="closeBreakfastPasteBtn" class="text-link-btn">Hide</button>
+                </div>
+                <textarea id="breakfastGeminiPasteInput" rows="2" placeholder="Paste reply here (e.g., ~340 kcal, 24g protein)…"></textarea>
+                <div class="gemini-paste-footer">
+                  <button type="button" id="parseBreakfastPasteBtn" class="mini-action-btn">Extract kcal &amp; protein</button>
+                  <button type="button" id="copyBreakfastPromptBtn" class="text-link-btn">Copy prompt again</button>
+                </div>
+              </div>
+
+              <input id="customBreakfastNotesInput" type="text" placeholder="Optional notes (e.g., 1 cup oats, 1 scoop whey)" maxlength="160" />
+
+              <div class="custom-num-row">
+                <input id="customBreakfastKcalInput" type="number" inputmode="numeric" placeholder="kcal" required min="0" max="4000" />
+                <input id="customBreakfastProteinInput" type="number" inputmode="decimal" step="0.5" placeholder="Protein g" min="0" max="250" />
+                <button type="submit" class="primary-sm-btn">Save &amp; Pick</button>
+              </div>
+            </form>
+          </details>
+        </div>
+
+        <!-- 2. Post-Workout / Mid-Morning -->
+        <div class="card meal-card">
+          <div class="section-head">
+            <div>
+              <h2>Post-Workout / Mid-Morning</h2>
+              <p class="section-sub">Protein anchor shakes &amp; yogurt</p>
+            </div>
+            <span id="postWorkoutTotalBadge" class="meal-badge">0 kcal</span>
+          </div>
+          <div id="postWorkoutList" class="option-stack"></div>
+        </div>
+        </div>
+
+        <!-- SUB-PANEL 3: LUNCH -->
+        <div id="panel-lunch" class="today-panel" role="tabpanel">
+        <!-- 3. Lunch -->
+        <div class="card meal-card">
+          <div class="section-head">
+            <div>
+              <h2>3. Lunch</h2>
+              <p class="section-sub">Turkey sandwich + optional add-ons</p>
+            </div>
+            <span id="lunchTotalBadge" class="meal-badge">0 kcal</span>
+          </div>
+          <div id="lunchBaseContainer"></div>
+          <div class="addons-panel">
+            <div class="addon-group">
+              <span class="addon-label">Mayo Add-on</span>
+              <div id="mayoOptions" class="pill-group"></div>
+            </div>
+            <div class="addon-group">
+              <span class="addon-label">Cheese Add-on</span>
+              <div id="cheeseOptions" class="pill-group"></div>
+            </div>
+          </div>
+
+          <!-- Saved Custom Lunches -->
+          <div id="customLunchesSection" class="saved-extras-section" hidden>
+            <div class="saved-extras-label">Your Custom Lunches · Tap to pick</div>
+            <div id="customLunchesList" class="option-stack"></div>
+          </div>
+
+          <!-- Add Different Lunch (Collapsible) -->
+          <details class="custom-extra-details" id="customLunchDetails">
+            <summary class="custom-extra-summary">+ Add a different lunch</summary>
+            <form id="customLunchForm" class="custom-item-form">
+              <input id="customLunchNameInput" type="text" placeholder="Lunch (e.g., Chicken Caesar wrap)" required maxlength="120" />
+
+              <div class="gemini-lookup-actions">
+                <button type="button" id="lunchGeminiApiBtn" class="gemini-btn primary">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                  <span id="lunchGeminiBtnLabel">Auto-Fill w/ Gemini</span>
+                </button>
+                <button type="button" id="lunchGeminiWebBtn" class="gemini-btn secondary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  <span>Ask Gemini Web</span>
+                </button>
+              </div>
+
+              <div id="lunchGeminiResultBox" class="gemini-result-box" hidden></div>
+
+              <div id="lunchGeminiPasteBox" class="gemini-paste-box" hidden>
+                <div class="gemini-paste-head">
+                  <span>Paste Gemini Web reply to auto-fill:</span>
+                  <button type="button" id="closeLunchPasteBtn" class="text-link-btn">Hide</button>
+                </div>
+                <textarea id="lunchGeminiPasteInput" rows="2" placeholder="Paste reply here (e.g., ~490 kcal, 42g protein)…"></textarea>
+                <div class="gemini-paste-footer">
+                  <button type="button" id="parseLunchPasteBtn" class="mini-action-btn">Extract kcal &amp; protein</button>
+                  <button type="button" id="copyLunchPromptBtn" class="text-link-btn">Copy prompt again</button>
+                </div>
+              </div>
+
+              <input id="customLunchNotesInput" type="text" placeholder="Optional notes (e.g., grilled chicken, light dressing)" maxlength="160" />
+
+              <div class="custom-num-row">
+                <input id="customLunchKcalInput" type="number" inputmode="numeric" placeholder="kcal" required min="0" max="4000" />
+                <input id="customLunchProteinInput" type="number" inputmode="decimal" step="0.5" placeholder="Protein g" min="0" max="250" />
+                <button type="submit" class="primary-sm-btn">Save &amp; Pick</button>
+              </div>
+            </form>
+          </details>
+        </div>
+        </div>
+
+        <!-- SUB-PANEL 5: SNACKS, DRINKS & EXTRAS (placed in DOM cleanly) -->
+        <div id="panel-snacks" class="today-panel" role="tabpanel">
+        <!-- 4. Drinks & Snacks -->
+        <div class="card meal-card">
+          <div class="section-head">
+            <div>
+              <h2>4. Drinks &amp; Snacks</h2>
+              <p class="section-sub">Coffee, hydration &amp; optional snacks</p>
+            </div>
+            <span id="drinksSnacksTotalBadge" class="meal-badge">0 kcal</span>
+          </div>
+
+          <!-- Coffee Row -->
+          <div class="coffee-row">
+            <div class="coffee-info">
+              <div class="item-title">Coffee w/ Splash of 2% Milk</div>
+              <div class="item-desc">2–3×/day (7am &amp; 9am) · 15 kcal / cup</div>
+            </div>
+            <div id="coffeePills" class="cup-pills" role="group" aria-label="Number of coffees"></div>
+          </div>
+
+          <!-- BioSteel & Snacks -->
+          <div id="drinksSnacksList" class="option-stack"></div>
+
+          <!-- 2L+ Water Tracker -->
+          <div class="water-tracker-box">
+            <div class="water-header">
+              <div>
+                <div class="item-title">Water Intake</div>
+                <div class="item-desc">Target 2.5L+ / day (BioSteel = 2L)</div>
+              </div>
+              <strong id="waterLitersDisplay" class="water-value">0.0 / 2.5 L</strong>
+            </div>
+            <div class="water-bar-track">
+              <div id="waterProgressBar" class="water-bar-fill"></div>
+            </div>
+            <div class="water-btn-row">
+              <button type="button" id="waterMinusBtn" class="step-btn" aria-label="Decrease water by 0.5 L">−0.5 L</button>
+              <button type="button" id="waterPlusHalfBtn" class="water-add-btn">+0.5 L</button>
+              <button type="button" id="waterPlusOneBtn" class="water-add-btn">+1.0 L</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Tactical Backup & Custom Extras (inside Snacks panel!) -->
+        <div class="card meal-card">
+          <div class="section-head">
+            <div>
+              <h2>Tactical Backup &amp; Extras</h2>
+              <p class="section-sub">Close a protein gap or tap your saved extras</p>
+            </div>
+            <span id="backupsTotalBadge" class="meal-badge">0 kcal</span>
+          </div>
+          <div id="proteinGapHint" class="smart-hint-banner protein-nudge" hidden></div>
+          <div id="backupsList" class="option-stack"></div>
+
+          <!-- Saved Reusable Custom Extras -->
+          <div id="savedExtrasSection" class="saved-extras-section" hidden>
+            <div class="saved-extras-label">Your Saved Extras · Tap to log</div>
+            <div id="savedExtrasList" class="option-stack"></div>
+          </div>
+
+          <!-- One-off Custom Items List (for any items not in saved library) -->
+          <div id="customItemsList" class="custom-items-list"></div>
+
+          <!-- Add Custom Extra Form (Collapsible) -->
+          <details class="custom-extra-details" id="customExtraDetails">
+            <summary class="custom-extra-summary">+ Log custom extra / adjustment</summary>
+            <form id="customItemForm" class="custom-item-form">
+              <input id="customNameInput" type="text" placeholder="Food item (e.g., 2 tbsp peanut butter)" required maxlength="120" />
+
+              <div class="gemini-lookup-actions">
+                <button type="button" id="geminiApiLookupBtn" class="gemini-btn primary">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                  <span id="geminiLookupBtnLabel">Auto-Fill w/ Gemini</span>
+                </button>
+                <button type="button" id="geminiWebLookupBtn" class="gemini-btn secondary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  <span>Ask Gemini Web</span>
+                </button>
+              </div>
+
+              <!-- Lookup Status / Grounded Result Banner -->
+              <div id="geminiResultBox" class="gemini-result-box" hidden></div>
+
+              <!-- Gemini Web Paste Helper (auto-shown after clicking Ask Gemini Web or toggleable) -->
+              <div id="geminiPasteBox" class="gemini-paste-box" hidden>
+                <div class="gemini-paste-head">
+                  <span>Paste Gemini Web reply to auto-fill:</span>
+                  <button type="button" id="closeGeminiPasteBtn" class="text-link-btn">Hide</button>
+                </div>
+                <textarea id="geminiPasteInput" rows="2" placeholder="Paste reply here (e.g., ~260 kcal, 14g protein)…"></textarea>
+                <div class="gemini-paste-footer">
+                  <button type="button" id="parseGeminiPasteBtn" class="mini-action-btn">Extract kcal &amp; protein</button>
+                  <button type="button" id="copyGeminiPromptBtn" class="text-link-btn">Copy prompt again</button>
+                </div>
+              </div>
+
+              <div class="custom-num-row">
+                <input id="customKcalInput" type="number" inputmode="numeric" placeholder="kcal" required min="0" max="4000" />
+                <input id="customProteinInput" type="number" inputmode="decimal" step="0.5" placeholder="Protein g" min="0" max="250" />
+                <button type="submit" class="primary-sm-btn">Add</button>
+              </div>
+            </form>
+          </details>
+        </div>
+        </div>
+
+        <!-- SUB-PANEL 4: DINNER -->
+        <div id="panel-dinner" class="today-panel" role="tabpanel">
+        <!-- 5. 7-Day Family Dinner Rotation -->
+        <div class="card meal-card">
+          <div class="section-head">
+            <div>
+              <h2>5. Family Dinner Rotation</h2>
+              <p class="section-sub">Pick tonight's dinner for plating guide</p>
+            </div>
+            <span id="dinnerTotalBadge" class="meal-badge">0 kcal</span>
+          </div>
+
+          <!-- Best Fit Tonight Hint -->
+          <div id="bestFitDinnerBanner" class="smart-hint-banner" hidden></div>
+
+          <div class="dinner-picker-wrap">
+            <label for="dinnerSelect" class="sr-only">Select dinner from 7-day rotation</label>
+            <select id="dinnerSelect" class="dinner-select">
+              <option value="">— Select tonight's dinner —</option>
+            </select>
+          </div>
+
+          <!-- Quick Dinner Chips -->
+          <div id="dinnerButtonsGrid" class="dinner-grid"></div>
+
+          <!-- Inline Plating Reminder -->
+          <div id="dinnerPlatingCard" class="plating-card" hidden>
+            <div class="plating-header">
+              <span class="plating-kicker" id="platingKicker">Plating Reminder</span>
+              <div class="plating-header-right">
+                <strong id="platingMacros"></strong>
+                <button type="button" id="tweakDinnerBtn" class="plating-edit-btn">Tweak</button>
+              </div>
+            </div>
+            <p id="platingText" class="plating-text"></p>
+          </div>
+
+          <!-- Add / Log Different Dinner (Collapsible) -->
+          <details class="custom-extra-details" id="customDinnerDetails">
+            <summary class="custom-extra-summary">+ Add a different dinner</summary>
+            <form id="customDinnerForm" class="custom-item-form">
+              <input id="customDinnerNameInput" type="text" placeholder="Dinner (e.g., Chicken &amp; garden salad)" required maxlength="120" />
+
+              <div class="gemini-lookup-actions">
+                <button type="button" id="dinnerGeminiApiBtn" class="gemini-btn primary">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/></svg>
+                  <span id="dinnerGeminiBtnLabel">Auto-Fill w/ Gemini</span>
+                </button>
+                <button type="button" id="dinnerGeminiWebBtn" class="gemini-btn secondary">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  <span>Ask Gemini Web</span>
+                </button>
+              </div>
+
+              <div id="dinnerGeminiResultBox" class="gemini-result-box" hidden></div>
+
+              <div id="dinnerGeminiPasteBox" class="gemini-paste-box" hidden>
+                <div class="gemini-paste-head">
+                  <span>Paste Gemini Web reply to auto-fill:</span>
+                  <button type="button" id="closeDinnerPasteBtn" class="text-link-btn">Hide</button>
+                </div>
+                <textarea id="dinnerGeminiPasteInput" rows="2" placeholder="Paste reply here (e.g., ~450 kcal, 52g protein)…"></textarea>
+                <div class="gemini-paste-footer">
+                  <button type="button" id="parseDinnerPasteBtn" class="mini-action-btn">Extract kcal &amp; protein</button>
+                  <button type="button" id="copyDinnerPromptBtn" class="text-link-btn">Copy prompt again</button>
+                </div>
+              </div>
+
+              <input id="customDinnerNotesInput" type="text" placeholder="Optional notes (e.g., 7 oz breast, salad)" maxlength="160" />
+
+              <div class="custom-num-row">
+                <input id="customDinnerKcalInput" type="number" inputmode="numeric" placeholder="kcal" required min="0" max="4000" />
+                <input id="customDinnerProteinInput" type="number" inputmode="decimal" step="0.5" placeholder="Protein g" min="0" max="250" />
+                <button type="submit" class="primary-sm-btn">Save &amp; Pick</button>
+              </div>
+            </form>
+          </details>
+        </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: WEIGHT & ONGOING PROGRESS -->
+      <section id="view-progress" class="tab-view" aria-labelledby="tab-btn-progress">
+        <!-- Weight Goal Banner -->
+        <div class="card weight-hero-card">
+          <div class="weight-hero-top">
+            <div>
+              <span class="eyebrow">Weight Goal</span>
+              <h2 class="weight-hero-title" id="weightHeroTitle">212 → 190 lbs</h2>
+            </div>
+            <div class="goal-lost-pill" id="totalLostBadge">0.0 lbs lost</div>
+          </div>
+
+          <div class="weight-stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">Latest</span>
+              <strong id="statLatestWeight">212.0 lbs</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label" id="statRemainingLabel">To 190 lbs</span>
+              <strong id="statRemainingWeight">22.0 lbs</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">Weigh-Ins</span>
+              <strong id="statWeighInCount">0 logged</strong>
+            </div>
+          </div>
+
+          <div class="goal-bar-wrap">
+            <div class="progress-track">
+              <div id="weightGoalBar" class="progress-fill progress-weight"></div>
+            </div>
+            <div class="macro-footer">
+              <span id="weightStartLabel">212 lbs start</span>
+              <span id="weightGoalPercent">0% of 22 lb goal</span>
+              <span id="weightEndLabel">190 lbs goal</span>
+            </div>
+          </div>
+
+          <!-- Mini-Milestones -->
+          <div id="milestoneChips" class="milestone-row"></div>
+
+          <!-- Pace Projection -->
+          <div id="paceProjectionRow" class="pace-projection-row" hidden></div>
+        </div>
+
+        <!-- Weight Line Chart Card -->
+        <div class="card chart-card">
+          <div class="section-head">
+            <div>
+              <h2>Weight Trend</h2>
+              <p class="section-sub">5-day trend smooths daily water swings</p>
+            </div>
+            <div class="chart-range-pills" role="group" aria-label="Chart date range">
+              <button type="button" class="range-pill" data-chart-range="30">30D</button>
+              <button type="button" class="range-pill" data-chart-range="60">60D</button>
+              <button type="button" class="range-pill active" data-chart-range="all">All</button>
+            </div>
+          </div>
+          <div class="chart-meta-bar">
+            <div class="chart-legend-row">
+              <span><i class="legend-swatch swatch-trend"></i>5-day trend</span>
+              <span><i class="legend-swatch swatch-daily"></i>Daily</span>
+              <span><i class="legend-swatch swatch-pace"></i>2 lb/wk pace</span>
+            </div>
+            <span id="chartSelectedPoint" class="meal-badge">Tap a dot</span>
+          </div>
+          <div id="weightChartContainer" class="chart-container"></div>
+          <div id="chartPointDetail" class="chart-point-detail" hidden></div>
+        </div>
+
+        <!-- Overall Compliance Summary -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Overall Summary</h2>
+              <p class="section-sub">Averages across all logged days</p>
+            </div>
+            <span id="monthlyWinsBadge" class="meal-badge">0 perfect days</span>
+          </div>
+          <div class="summary-metrics-grid">
+            <div class="metric-tile">
+              <span class="metric-label">Avg Calories</span>
+              <strong id="avgCaloriesStat">—</strong>
+              <span class="metric-target">Target ≤ 1,850</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">Avg Protein</span>
+              <strong id="avgProteinStat">—</strong>
+              <span class="metric-target">Target 160–175g</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">3 km Walk Days</span>
+              <strong id="walkDaysStat">0</strong>
+              <span class="metric-target" id="totalKmStat">0.0 km total</span>
+            </div>
+            <div class="metric-tile">
+              <span class="metric-label">30-Min Workouts</span>
+              <strong id="workoutDaysStat">0</strong>
+              <span class="metric-target">Target 5 of 7 days</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Weekly Check-In Breakdown -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Weekly Check-In</h2>
+              <p class="section-sub">Recent weeks (newest first)</p>
+            </div>
+          </div>
+          <div id="weeklyBreakdownList" class="weekly-list"></div>
+        </div>
+
+        <!-- Interactive Multi-Month Calendar Overview -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Calendar Log</h2>
+              <p class="section-sub">Tap any day to view or edit</p>
+            </div>
+          </div>
+          <div class="cal-month-nav light">
+            <button type="button" id="progressCalPrevMonth" class="cal-month-btn" aria-label="Previous month">‹</button>
+            <strong id="progressCalMonthLabel" class="cal-month-label">December 2026</strong>
+            <button type="button" id="progressCalNextMonth" class="cal-month-btn" aria-label="Next month">›</button>
+          </div>
+          <div class="calendar-weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="progressCalendarGrid" class="calendar-grid"></div>
+          <div class="calendar-legend">
+            <span><i class="dot dot-meals"></i>Meals</span>
+            <span><i class="dot dot-workout"></i>Workout</span>
+            <span><i class="dot dot-weight"></i>Weight</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PLAN & BACKUP -->
+      <section id="view-plan" class="tab-view" aria-labelledby="tab-btn-plan">
+        <!-- Gemini Nutrition Lookup Settings -->
+        <div class="card" id="geminiSettingsCard">
+          <div class="section-head">
+            <div>
+              <h2>Gemini Nutrition Lookup</h2>
+              <p class="section-sub">Auto-fill calories &amp; protein using Gemini + Google Search</p>
+            </div>
+            <span id="geminiKeyStatusBadge" class="status-pill status-neutral">Web Mode</span>
+          </div>
+
+          <div class="gemini-settings-body">
+            <label for="geminiApiKeyInput" class="addon-label">Google AI Studio API Key (Optional)</label>
+            <div class="api-key-row">
+              <input id="geminiApiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." />
+              <button type="button" id="toggleKeyVisibilityBtn" class="nudge-btn" aria-label="Show or hide API key">Show</button>
+            </div>
+
+            <div class="gemini-model-row">
+              <label for="geminiModelSelect" class="addon-label">Model</label>
+              <div class="model-select-row">
+                <select id="geminiModelSelect" class="compact-select">
+                  <option value="gemini-3.5-flash">gemini-3.5-flash (Recommended)</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Faster)</option>
+                  <option value="gemini-flash-latest">gemini-flash-latest (Auto-Latest)</option>
+                </select>
+                <button type="button" id="refreshModelsBtn" class="nudge-btn" title="Fetch live models available for your API key">Refresh</button>
+              </div>
+            </div>
+
+            <label class="grounding-toggle-row">
+              <input id="geminiSearchGroundingToggle" type="checkbox" />
+              <span>Enable Google Search grounding <em>(requires paid tier; auto-falls back if quota is 0)</em></span>
+            </label>
+
+            <div class="gemini-key-actions">
+              <button type="button" id="saveGeminiKeyBtn" class="primary-sm-btn">Save Key</button>
+              <button type="button" id="clearGeminiKeyBtn" class="ghost-btn-sm">Remove Key</button>
+            </div>
+
+            <p class="settings-help-text">
+              Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>. Stored only in your browser's <code>localStorage</code> and excluded from JSON backups. Without a key, you can still use the <strong>Ask Gemini Web</strong> button.
+            </p>
+          </div>
+        </div>
+
+        <!-- Backup & Persistence Card -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Data &amp; Backup</h2>
+              <p class="section-sub">Saved automatically in browser localStorage</p>
+            </div>
+            <span class="status-pill status-good">Auto-Saved</span>
+          </div>
+
+          <div class="backup-actions">
+            <button type="button" id="exportJsonBtn" class="primary-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export JSON Backup
+            </button>
+            <label class="secondary-btn file-upload-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              Import JSON Backup
+              <input id="importJsonInput" type="file" accept="application/json,.json" hidden />
+            </label>
+          </div>
+
+          <div class="storage-meta-row">
+            <span id="storageStatsText">0 days with logged entries</span>
+            <button type="button" id="resetAllDataBtn" class="text-danger-btn">Reset All Data</button>
+          </div>
+          <div class="pwa-offline-row">
+            <span id="pwaOfflineStatus">Offline PWA ready when served over HTTPS / localhost</span>
+          </div>
+        </div>
+
+        <!-- Weight Goal Settings -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Weight Goal Target</h2>
+              <p class="section-sub">Track toward 200 lbs first or straight to 190 lbs</p>
+            </div>
+            <span id="currentGoalBadge" class="meal-badge active">190 lbs</span>
+          </div>
+          <div class="goal-preset-row">
+            <button type="button" class="choice-pill goal-quick-btn" data-goal-preset="200">
+              <span>200 lbs</span>
+              <small>Phase 1 (−12 lbs)</small>
+            </button>
+            <button type="button" class="choice-pill goal-quick-btn" data-goal-preset="195">
+              <span>195 lbs</span>
+              <small>Midway (−17 lbs)</small>
+            </button>
+            <button type="button" class="choice-pill goal-quick-btn" data-goal-preset="190">
+              <span>190 lbs</span>
+              <small>Ultimate (−22 lbs)</small>
+            </button>
+          </div>
+          <div class="goal-custom-row">
+            <input id="customGoalWeightInput" type="number" inputmode="decimal" step="0.5" min="120" max="300" placeholder="Custom goal (lbs)" aria-label="Custom goal weight in lbs" />
+            <button type="button" id="saveGoalWeightBtn" class="primary-sm-btn">Set Goal</button>
+          </div>
+        </div>
+
+        <!-- Profile & Rules Reference -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>Plan Targets &amp; Rules</h2>
+              <p class="section-sub">Daily guidelines quick reference</p>
+            </div>
+          </div>
+          <ul class="rules-list">
+            <li><strong>Goals:</strong> 212 lbs start → 200 lbs checkpoint → 190 lbs long-term target (6'0")</li>
+            <li><strong>Calories:</strong> ~1,800–1,850 kcal/day (+50–100 kcal wiggle for coffee milk, BioSteel, light mayo, mustard)</li>
+            <li><strong>Protein:</strong> ~160–175g/day (bar tracks against 170g)</li>
+            <li><strong>Movement:</strong> Min 3 km walking/day (incl. 1.5 km morning warm-up) + 30-min workout 5 of 7 days</li>
+            <li><strong>Breakfast Split:</strong> Vector cereal on workout days (5×/wk); Eggs &amp; Toast on rest days (2×/wk)</li>
+            <li><strong>Almonds Rule:</strong> Skip 15 almonds on 95g Vector days; optional on Egg &amp; Toast days</li>
+          </ul>
+        </div>
+
+        <!-- Full 7-Day Dinner Reference -->
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <h2>7-Day Family Dinner Guide</h2>
+              <p class="section-sub">Portions &amp; macros at a glance</p>
+            </div>
+          </div>
+          <div id="dinnerReferenceList" class="dinner-ref-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button type="button" id="tab-btn-today" class="nav-tab active" data-tab="today">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>Today</span>
+      </button>
+      <button type="button" id="tab-btn-progress" class="nav-tab" data-tab="progress">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span>Weight &amp; Stats</span>
+      </button>
+      <button type="button" id="tab-btn-plan" class="nav-tab" data-tab="plan">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Plan &amp; Backup</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
